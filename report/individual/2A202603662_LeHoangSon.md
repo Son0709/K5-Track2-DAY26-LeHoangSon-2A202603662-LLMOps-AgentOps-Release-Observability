@@ -85,10 +85,18 @@
   - Cảnh báo cost và latency trên production, không chỉ chất lượng.
 - **Link PR có check `eval-gate` đỏ:** https://github.com/Son0709/K5-Track2-DAY26-LeHoangSon-2A202603662-LLMOps-AgentOps-Release-Observability/pull/2 (ảnh `cp5-1-pr-red.png`). PR này được giữ Open, không merge.
 
-## 7. Bonus (bỏ trống nếu không làm)
+## 7. Bonus
 
-- B1 — Canary: chưa làm.
-- B2 — Drift: chưa làm.
+- **B1 — Canary** (`src/lab/canary.py`, test `tests/test_my_canary.py`):
+  - `assign`: session đã được gán thì trả lại cohort cũ (kể cả khi đổi tỉ lệ hoặc sau abort). Session mới là `canary` nếu chưa abort và `bucket(session_id) < canary_percent`, ngược lại `stable`, rồi lưu lại. `abort`: đặt `aborted`, đưa `canary_percent` về 0 và trả về danh sách session đang ở canary (sắp xếp tăng dần) để drain, không đổi bundle của chúng giữa chừng.
+  - Test tôi tự viết kiểm tra: (1) session `stable` ở 5% vẫn `stable` khi tăng lên 50% (chọn session có `bucket` từ 5 đến 49, nếu bốc thăm lại sẽ thành canary); (2) session canary giữ nguyên khi tỉ lệ về 0; (3) `abort` trả về session canary đã sắp xếp, session mới về `stable`, và không bật lại canary sau abort; (4) `end_session` giải phóng assignment; (5) tỉ lệ ngoài 0..100 báo lỗi. Tôi đã thử thay `assign` bằng bản bốc thăm lại mỗi lượt: 3 test (1), (2), (3) **fail**, đúng yêu cầu "test phải fail nếu assign bốc thăm lại".
+  - Vì sao hash ổn định theo `session_id` vẫn chưa đủ: hash chỉ cho một số cố định 0..99 cho mỗi session, nhưng ngưỡng so sánh (`canary_percent`) thì đổi. Nếu mỗi lượt lại tính `bucket < canary_percent` theo tỉ lệ hiện tại thì khi tăng 5% → 25%, một session có `bucket` 10 đang ở `stable` sẽ nhảy sang `canary` giữa hội thoại, và khi hạ tỉ lệ hay abort thì session canary đang mở bị đổi bundle giữa chừng. Phải gán cohort **một lần** rồi lưu lại, và chỉ áp tỉ lệ mới cho session mới.
+- **B2 — Drift** (`src/lab/drift.py`, log `submission/evidence/b2-1-drift.log`, `b2-2-eval-peak.log`):
+  - `psi` = tổng `(a − e) · ln(a / e)` trên hợp các category, với `eps` = 1e-4 để không chia cho 0; `psi(e, e) = 0`.
+  - Lệnh `drift`: **PSI = 0.3764 → `drift`** (> 0.2). Mùa cao điểm đẩy `giao_tre` từ 30.0% lên 57.5%, `sai_dia_chi` từ 30.0% xuống 17.5%, `hang_hong` từ 15.0% xuống 5.0%, `hoan_tien` từ 15.0% xuống 10.0%, `khac` giữ 10.0%.
+  - Metric production (v2) trên dữ liệu cao điểm (`eval --label production --dataset peak`, dataset `ds-f95b1f145a`, report `eval-v2-peak.json`): score 88.3% (category 75.0%, priority 95.0%, escalate 95.0%), json_valid 95.0%, p95 1140 ms, cost $0.000093. So với dữ liệu thường (86.7%; category 80%, priority 90%, escalate 90%) thì score gần như không đổi; chênh lệch +1.6 điểm tương đương đúng một cặp ticket-field trong tổng 60 phán đoán nên chỉ là nhiễu, không phải cải thiện thật. Category giảm 5 điểm (một ticket trên 20).
+  - Kết luận: drift đầu vào **có thật** (PSI 0.376) dù bundle không đổi, nhưng với mock LLM và mẫu 20 ticket thì metric chưa thấy xấu đi; ngoài đời, drift vẫn có thể làm metric đổi, nên cần theo dõi đầu vào chứ không chỉ metric đầu ra.
+  - Ngưỡng cảnh báo đề xuất (để tránh báo động giả): giữ quy ước < 0.1 ổn định, 0.1–0.2 theo dõi, > 0.2 drift; nhưng chỉ **cảnh báo** khi PSI > 0.2 kéo dài qua nhiều cửa sổ liên tiếp (ví dụ 3 ngày) và cửa sổ có đủ mẫu (không tính cửa sổ n nhỏ như 20 ticket), đồng thời đối chiếu với metric chất lượng. Mức 0.1–0.2 chỉ ghi lên dashboard. Ngày lễ đã biết trước thì dùng baseline theo mùa thay vì baseline ngày thường.
 
 ## 8. Khó khăn và cách xử lý
 
@@ -101,7 +109,7 @@
 
 ## 9. Tự đánh giá
 
-- Điểm tự chấm (dự kiến, chưa biết kết quả test ẩn): C1 10, C2 15, C3 25, C4 20, C5 20, C6 khoảng 9–10 (còn phụ thuộc việc nộp link trên LMS đúng hạn). Bonus: chưa làm.
+- Điểm tự chấm (dự kiến, chưa biết kết quả test ẩn): C1 10, C2 15, C3 25, C4 20, C5 20, C6 khoảng 9–10 (còn phụ thuộc việc nộp link trên LMS đúng hạn). Bonus: B1 khoảng 5 (cài `assign`/`abort`, 5 test của tôi và test fail với bản bốc thăm lại), B2 khoảng 5 (cài `psi`, có log `drift` và report peak); test ẩn chưa biết nên điểm bonus chỉ là dự kiến.
 - Điều học được nhiều nhất: gate phải so với baseline và có luật "thiếu bằng chứng thì không PASS". Lỗi hotfix của tôi có chất lượng tốt hơn nhưng cost x16.7, và ngưỡng tuyệt đối đã bỏ lọt nó. Ngoài ra rollback bằng dời nhãn nhanh vì mọi version đều bất biến và có digest.
 
 ## 10. Tài liệu tham khảo
