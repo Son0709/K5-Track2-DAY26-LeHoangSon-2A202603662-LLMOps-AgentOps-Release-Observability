@@ -9,10 +9,19 @@
       "commit_message": "v1 baseline production",
       "created_at": "2026-12-12T08:19:12+00:00",
       "langfuse_version": 1
+    },
+    {
+      "version": 2,
+      "digest": "sha256:bb207eff366cc84f",
+      "bundle_path": "release/bundles/v2.yaml",
+      "model": "logix-mini",
+      "commit_message": "v2: them luat priority P1/P2/P3, luat escalate va vi du vao prompt de sua priority (65%) va escalate (70%) yeu o v1; giu nguyen model logix-mini, params, tools",
+      "created_at": "2026-12-12T09:05:53+00:00",
+      "langfuse_version": 2
     }
   ],
   "labels": {
-    "production": 1
+    "production": 2
   },
   "label_history": [
     {
@@ -21,6 +30,13 @@
       "to": 1,
       "at": "2026-12-12T08:19:13+00:00",
       "reason": "bootstrap"
+    },
+    {
+      "label": "production",
+      "from": 1,
+      "to": 2,
+      "at": "2026-12-12T09:06:03+00:00",
+      "reason": "promoted rel-199cf8201a"
     }
   ]
 }
