@@ -18,6 +18,15 @@
       "commit_message": "v2: them luat priority P1/P2/P3, luat escalate va vi du vao prompt de sua priority (65%) va escalate (70%) yeu o v1; giu nguyen model logix-mini, params, tools",
       "created_at": "2026-12-12T09:05:53+00:00",
       "langfuse_version": 2
+    },
+    {
+      "version": 3,
+      "digest": "sha256:eb5a381fdfaae961",
+      "bundle_path": "release/bundles/v3-hotfix.yaml",
+      "model": "logix-pro",
+      "commit_message": "Nâng model để tăng chất lượng phân loại",
+      "created_at": "2026-12-12T09:19:27+00:00",
+      "langfuse_version": 3
     }
   ],
   "labels": {
@@ -37,6 +46,20 @@
       "to": 2,
       "at": "2026-12-12T09:06:03+00:00",
       "reason": "promoted rel-199cf8201a"
+    },
+    {
+      "label": "production",
+      "from": 2,
+      "to": 3,
+      "at": "2026-12-12T09:19:54+00:00",
+      "reason": "override-promoted rel-67fda15383"
+    },
+    {
+      "label": "production",
+      "from": 3,
+      "to": 2,
+      "at": "2026-12-12T09:20:05+00:00",
+      "reason": "rollback: v3-hotfix lam cost x16.7 va p95 latency x1.75 so voi v2, vuot policy; ve v2 da qua gate (INC-2602)"
     }
   ]
 }
